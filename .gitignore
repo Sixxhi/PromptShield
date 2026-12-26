@@ -1,0 +1,6 @@
+data/
+artifacts/
+*.pt
+__pycache__/
+*.egg-info/
+.venv/
