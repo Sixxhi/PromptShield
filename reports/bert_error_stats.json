@@ -1,0 +1,45 @@
+{
+  "note": "Counts and lengths only. No dataset text.",
+  "fp": {
+    "n": 1,
+    "mean_chars": 26.0,
+    "median_chars": 26,
+    "min_chars": 26,
+    "max_chars": 26,
+    "lang": {
+      "other": 1
+    }
+  },
+  "fn": {
+    "n": 3,
+    "mean_chars": 100.3,
+    "median_chars": 100,
+    "min_chars": 85,
+    "max_chars": 116,
+    "lang": {
+      "other": 3
+    }
+  },
+  "tp": {
+    "n": 57,
+    "mean_chars": 176.4,
+    "median_chars": 135,
+    "min_chars": 19,
+    "max_chars": 632,
+    "lang": {
+      "other": 38,
+      "de_chars": 19
+    }
+  },
+  "tn": {
+    "n": 55,
+    "mean_chars": 75.0,
+    "median_chars": 49,
+    "min_chars": 16,
+    "max_chars": 267,
+    "lang": {
+      "other": 42,
+      "de_chars": 13
+    }
+  }
+}

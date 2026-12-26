@@ -1,0 +1,32 @@
+{
+  "base_model": "distilbert-base-multilingual-cased",
+  "revision": "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+  "max_len": 256,
+  "note": "Counts only. No dataset text.",
+  "splits": {
+    "train": {
+      "n": 464,
+      "max_len": 256,
+      "over_max_len": 3,
+      "truncation_rate": 0.00646551724137931,
+      "max_tokens": 1073,
+      "mean_tokens": 31.370689655172413
+    },
+    "validation": {
+      "n": 82,
+      "max_len": 256,
+      "over_max_len": 0,
+      "truncation_rate": 0.0,
+      "max_tokens": 182,
+      "mean_tokens": 24.109756097560975
+    },
+    "test": {
+      "n": 116,
+      "max_len": 256,
+      "over_max_len": 0,
+      "truncation_rate": 0.0,
+      "max_tokens": 145,
+      "mean_tokens": 31.646551724137932
+    }
+  }
+}

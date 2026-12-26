@@ -1,0 +1,19 @@
+{
+  "model": "bert-0.1.0",
+  "split": "val",
+  "split_id": "58e3f426fe2f",
+  "base_model": "distilbert-base-multilingual-cased",
+  "revision": "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+  "metrics": {
+    "n": 82,
+    "threshold": 0.835689127445221,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "average_precision": 0.9999999999999999,
+    "tp": 30,
+    "fp": 0,
+    "tn": 52,
+    "fn": 0
+  }
+}

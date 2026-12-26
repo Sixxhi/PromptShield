@@ -13,6 +13,7 @@ dependencies = ["torch>=2.2", "scikit-learn>=1.3", "numpy>=1.24"]
 [project.optional-dependencies]
 data = ["datasets>=2.18"]
 test = ["pytest>=8"]
+bert = ["transformers>=4.40"]
 
 [project.scripts]
 promptshield = "promptshield.cli:main"

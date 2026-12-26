@@ -38,6 +38,17 @@ The two models therefore fail on a shared core of harder rows, plus a few model-
 
 There were no test false positives for either model. On validation, the baseline had 3 false positives and the bag model had 0. Validation is where the threshold was chosen; test is reported separately and was not used to retune.
 
+## DistilBERT stretch
+
+DistilBERT was scored once on the same test split after its threshold was frozen. Counts are in `reports/bert_error_stats.json` and metrics in `reports/bert-0.1.0_test.json`.
+
+- False positives: 1. That row was short (26 characters) and had no German-character flag.
+- False negatives: 3. Those rows were also relatively short (median 100 characters) and had no German-character flag.
+- Caught injections: 57, including 19 German-character rows.
+- No test row was truncated at 256 DistilBERT tokens.
+
+This is a separate comparison. DistilBERT is larger and slower, and it is not a production control.
+
 ## Limits of this analysis
 
 Exact-match fingerprints do not catch near-duplicates. The test set is small, so a handful of rows moves recall and F1. Scores are model scores, not calibrated probabilities. These notes describe aggregate patterns only.

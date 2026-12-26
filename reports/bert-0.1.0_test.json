@@ -1,0 +1,28 @@
+{
+  "model": "bert-0.1.0",
+  "split": "test",
+  "split_id": "58e3f426fe2f",
+  "base_model": "distilbert-base-multilingual-cased",
+  "revision": "45c032ab32cc946ad88a166f7cb282f58c753c2e",
+  "metrics": {
+    "n": 116,
+    "threshold": 0.835689127445221,
+    "precision": 0.9827586206896551,
+    "recall": 0.95,
+    "f1": 0.9661016949152542,
+    "average_precision": 0.9983223479552562,
+    "tp": 57,
+    "fp": 1,
+    "tn": 55,
+    "fn": 3
+  },
+  "latency": {
+    "median_ms": 9.96247900184244,
+    "p95_ms": 12.368250056169927,
+    "runs": 348,
+    "threads": 1,
+    "batch_size": 1,
+    "includes_preprocessing": true
+  },
+  "artifact_mb": 544.239
+}

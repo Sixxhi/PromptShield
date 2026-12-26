@@ -15,6 +15,12 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e ".[test,data]"
 ```
 
+Optional DistilBERT stretch:
+
+```bash
+pip install -e ".[bert]"
+```
+
 ## Quick start
 
 These commands were run on this machine. Dataset rows stay local under `data/` and are gitignored.
@@ -67,8 +73,13 @@ The dataset is mixed language. A German-character heuristic counted 131 train ro
 
 1. **TF-IDF + logistic regression** baseline, trained on train only. `C` was chosen from `{0.1, 1.0, 10.0}` by validation average precision. Selected `C`: `1.0`.
 2. **PyTorch EmbeddingBag** (`mode="mean"`, dim 64) plus a linear layer, trained from scratch with a plain loop. Checkpoint selection: best validation average precision, early stopping after 5 epochs without improvement. This run stopped after 21 epochs. Training history: [`reports/history.json`](reports/history.json) and [`reports/history.png`](reports/history.png).
+3. **DistilBERT stretch:** `distilbert-base-multilingual-cased` at revision `45c032ab32cc946ad88a166f7cb282f58c753c2e`. Multilingual was used because the audit found many German rows. Same frozen splits, same metrics, same validation-only threshold rule. Truncation is 256 tokens. Before training, 3 of 464 train rows were longer than 256 tokens; validation and test had 0. Counts: [`reports/bert_truncation.json`](reports/bert_truncation.json). Best checkpoint was epoch 2 by validation AP. History: [`reports/bert_history.json`](reports/bert_history.json).
 
-DistilBERT fine-tuning was not run.
+```bash
+promptshield finetune-bert --data data --out artifacts/bert
+promptshield evaluate-bert --data data --artifact artifacts/bert
+promptshield evaluate-bert --data data --artifact artifacts/bert --final
+```
 
 ## Results
 
@@ -78,6 +89,7 @@ Test split, scored once. Numbers below are copied from `reports/`.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
 | TF-IDF + LogReg | 116 | 0.5200533182506615 | 1.0 | 0.7166666666666667 | 0.8349514563106796 | 0.9610188627220114 | 43 / 0 / 56 / 17 | 0.192353967577219 / 0.21608301904052496 | 0.238 |
 | PyTorch EmbeddingBag | 116 | 0.7757598757743835 | 1.0 | 0.7666666666666667 | 0.8679245283018868 | 0.9712967284218915 | 46 / 0 / 56 / 14 | 0.01993699697777629 / 0.036792014725506306 | 0.582 |
+| DistilBERT multilingual | 116 | 0.835689127445221 | 0.9827586206896551 | 0.95 | 0.9661016949152542 | 0.9983223479552562 | 57 / 1 / 55 / 3 | 9.96247900184244 / 12.368250056169927 | 544.239 |
 
 Validation, used for model and threshold choices only:
 
@@ -85,10 +97,11 @@ Validation, used for model and threshold choices only:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | TF-IDF + LogReg | 82 | 0.5200533182506615 | 0.9090909090909091 | 1.0 | 0.9523809523809523 | 0.988889841739304 | 30 / 3 / 49 / 0 |
 | PyTorch EmbeddingBag | 82 | 0.7757598757743835 | 1.0 | 0.9 | 0.9473684210526315 | 0.9879718847460782 | 27 / 0 / 52 / 3 |
+| DistilBERT multilingual | 82 | 0.835689127445221 | 1.0 | 1.0 | 1.0 | 0.9999999999999999 | 30 / 0 / 52 / 0 |
 
-On validation the baseline F1 is slightly higher. On the held-out test split the EmbeddingBag F1 and AP are slightly higher. The test set is small (116 rows), so small gaps may be noise.
+On validation the baseline F1 is slightly higher than EmbeddingBag. DistilBERT scored perfectly on this small validation split. On the held-out test split DistilBERT has the highest F1 and AP, then EmbeddingBag, then the baseline. The test set is small (116 rows), so small gaps may be noise. A bigger model is a separate comparison, not proof that it should replace the from-scratch model.
 
-Latency: Apple M5 (arm64), macOS 26.6.2, 1 thread where applicable, batch size 1, 20 warm-up calls, then median and p95 over 348 timed runs, preprocessing included. See [`reports/runtime.json`](reports/runtime.json). Baseline size is a pickled TF-IDF + logistic regression pipeline. EmbeddingBag size is the artifact folder (`model.pt`, `vocab.json`, `config.json`, `history.json`).
+Latency: Apple M5 (arm64), macOS 26.6.2, 1 thread where applicable, batch size 1, 20 warm-up calls, then median and p95 over 348 timed runs, preprocessing included. DistilBERT latency was measured on CPU with `torch.set_num_threads(1)`. See [`reports/runtime.json`](reports/runtime.json) and [`reports/bert-0.1.0_test.json`](reports/bert-0.1.0_test.json). Baseline size is a pickled TF-IDF + logistic regression pipeline. EmbeddingBag size is the artifact folder (`model.pt`, `vocab.json`, `config.json`, `history.json`). DistilBERT size is the full artifact folder, including safetensors weights.
 
 ## Threshold and decision rule
 
@@ -98,25 +111,26 @@ The threshold is chosen on validation only: highest F1, and if two thresholds ti
 
 - Baseline threshold: `0.5200533182506615`
 - EmbeddingBag threshold: `0.7757598757743835`
+- DistilBERT threshold: `0.835689127445221`
 
 Average precision (AP) is `sklearn.metrics.average_precision_score`, not trapezoidal PR-AUC. If nothing is predicted positive, precision is reported as NaN.
 
 ## Error analysis
 
-On the test split both models had 0 false positives. All errors were false negatives: 17 for the baseline and 14 for EmbeddingBag. Missed injections were shorter on average than injections the models caught. 11 missed injections were shared by both models. Full notes: [`reports/errors.md`](reports/errors.md). No raw attack strings are stored in this repo.
+On the test split the baseline and EmbeddingBag had 0 false positives. Their errors were false negatives: 17 for the baseline and 14 for EmbeddingBag. DistilBERT had 1 false positive and 3 false negatives. Missed injections were shorter on average than injections the models caught. Full notes: [`reports/errors.md`](reports/errors.md). No raw attack strings are stored in this repo.
 
 ## Limitations
 
 - Prototype for review, not a production security control
 - Small dataset; test metrics can move with a few rows
 - Exact-match dedup only; near-duplicates are not removed
-- Mixed English and German rows; the from-scratch tokenizer is Unicode-aware, but DistilBERT English-only fine-tuning was not done
+- Mixed English and German rows; DistilBERT used the multilingual checkpoint for that reason
 - Scores are not calibrated probabilities
 - Test was scored once; do not retune after seeing test numbers
 
 ## Retrain
 
-Weights are not committed (`artifacts/` and `*.pt` are gitignored). Recreate them with the quick-start commands above, using the pinned dataset revision.
+Weights are not committed (`artifacts/` and `*.pt` are gitignored). Recreate the bag model with the quick-start commands above, using the pinned dataset revision. Recreate DistilBERT with `pip install -e ".[bert]"` and `promptshield finetune-bert --data data --out artifacts/bert`.
 
 ## License
 

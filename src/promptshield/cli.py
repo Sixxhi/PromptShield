@@ -1,4 +1,4 @@
-"""promptshield prepare | baseline | train | evaluate | predict"""
+"""promptshield prepare | baseline | train | evaluate | predict | finetune-bert | evaluate-bert"""
 import argparse
 import json
 import sys
@@ -90,6 +90,58 @@ def cmd_predict(a):
     print(json.dumps(Classifier(a.artifact).classify(a.text)))
 
 
+def cmd_finetune_bert(a):
+    from .finetune_bert import run
+
+    metrics, meta = run(
+        data_dir=a.data, out_dir=a.out, epochs=a.epochs, lr=a.lr,
+        batch_size=a.batch_size, seed=a.seed,
+    )
+    print(json.dumps({
+        "artifact": a.out,
+        "threshold": meta["threshold"],
+        "split_id": meta["split_id"],
+        "device": meta["device"],
+        "truncation": meta["truncation"],
+        "validation": metrics,
+    }, indent=2))
+
+
+def cmd_evaluate_bert(a):
+    from .evaluate import latency_ms, metrics_at
+    from .finetune_bert import BertClassifier
+
+    clf = BertClassifier(a.artifact)
+    if clf.config["split_id"] != _split_id(a.data):
+        raise ValueError("Artifact was trained on a different split")
+    split = "test" if a.final else "val"
+    rows = _load_split(a.data, split)
+    scores = clf.scores([r["text"] for r in rows])
+    result = {
+        "model": clf.config["model_version"],
+        "split": split,
+        "split_id": clf.config["split_id"],
+        "base_model": clf.config["base_model"],
+        "revision": clf.config["revision"],
+        "metrics": metrics_at([r["label"] for r in rows], scores, clf.config["threshold"]),
+    }
+    if a.final:
+        import torch
+        torch.set_num_threads(1)
+        texts = [r["text"] for r in rows]
+        result["latency"] = {
+            **latency_ms(clf.classify, texts),
+            "threads": 1,
+            "batch_size": 1,
+            "includes_preprocessing": True,
+        }
+        result["artifact_mb"] = round(
+            sum(f.stat().st_size for f in Path(a.artifact).rglob("*") if f.is_file()) / 1e6, 3
+        )
+    _write_report(result, Path(a.reports) / f"{result['model']}_{split}.json")
+    print(json.dumps(result, indent=2))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="promptshield")
     sub = p.add_subparsers(dest="command", required=True)
@@ -128,6 +180,22 @@ def main(argv=None):
     s.add_argument("--artifact", required=True, help="trusted local artifact folder")
     s.add_argument("text")
     s.set_defaults(func=cmd_predict)
+
+    s = sub.add_parser("finetune-bert", help="optional: fine-tune multilingual DistilBERT")
+    s.add_argument("--data", default="data")
+    s.add_argument("--out", default="artifacts/bert")
+    s.add_argument("--epochs", type=int, default=3)
+    s.add_argument("--lr", type=float, default=2e-5)
+    s.add_argument("--batch-size", type=int, default=16)
+    s.add_argument("--seed", type=int, default=42)
+    s.set_defaults(func=cmd_finetune_bert)
+
+    s = sub.add_parser("evaluate-bert", help="score a DistilBERT artifact on validation, or test with --final")
+    s.add_argument("--data", default="data")
+    s.add_argument("--artifact", default="artifacts/bert")
+    s.add_argument("--reports", default="reports")
+    s.add_argument("--final", action="store_true")
+    s.set_defaults(func=cmd_evaluate_bert)
 
     a = p.parse_args(argv)
     try:
