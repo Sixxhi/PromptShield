@@ -29,7 +29,7 @@ promptshield serve
 
 Then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The page shows saved metrics and lets you classify your own text. It does not display dataset rows.
 
-The dashboard and `predict` still report the frozen model score. After that, a separate review check can flag a prompt for a person even when the injection score is low. That check looks for requests such as wiping company data, asking for secrets, overriding instructions, or bypassing a safety check. It does not change the saved test metrics or the validation thresholds.
+The dashboard and `predict` still report the frozen model score. After that, a separate review check can flag a prompt for a person even when the injection score is low. That check looks for requests such as wiping or resetting company data, asking for secrets, overriding instructions, or bypassing a safety check. It does not change the saved test metrics or the validation thresholds. The F1 cards on the dashboard show those locked test scores to three decimals.
 
 ## Quick start
 

@@ -47,8 +47,8 @@ function scoreCard(name, block, blurb) {
   const m = block.metrics || block;
   return `<article class="score">
     <span>${name}</span>
-    <strong>${fmt(m.f1, 2)}</strong>
-    <span>F1 on the locked test set. ${blurb}</span>
+    <strong>${fmt(m.f1, 3)}</strong>
+    <span>F1 on the locked injection test set. ${blurb}</span>
   </article>`;
 }
 
@@ -122,7 +122,7 @@ async function loadDashboard() {
   const bagF1 = data.bag_test?.metrics?.f1;
   const bertF1 = data.bert_test?.metrics?.f1;
   $("results-lead").textContent = bertF1
-    ? `On the locked test questions, DistilBERT did best. The small from-scratch model still beat the TF-IDF baseline. The test set is only ${data.bag_test?.metrics?.n || 116} rows, so small gaps can be noise.`
+    ? `These F1 scores are the saved results from the locked injection test set, shown to three decimals. DistilBERT did best there. The small from-scratch model still beat the TF-IDF baseline. The test set is only ${data.bag_test?.metrics?.n || 116} rows, so small gaps can be noise. Live chat also uses a separate review check, so a low score can still be flagged.`
     : "Here are the saved test numbers.";
 
   $("score-cards").innerHTML = [
