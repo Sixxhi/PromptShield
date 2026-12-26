@@ -93,21 +93,21 @@ promptshield evaluate-bert --data data --artifact artifacts/bert --final
 
 ## Results
 
-Test split, scored once. Numbers below are copied from `reports/`.
+Test split, scored once. Tables below round the saved `reports/` numbers to 3 decimals. Full values stay in the JSON files.
 
 | Model | n | Threshold | Precision | Recall | F1 | AP | TP / FP / TN / FN | Median / p95 ms | Size MB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| TF-IDF + LogReg | 116 | 0.5200533182506615 | 1.0 | 0.7166666666666667 | 0.8349514563106796 | 0.9610188627220114 | 43 / 0 / 56 / 17 | 0.192353967577219 / 0.21608301904052496 | 0.238 |
-| PyTorch EmbeddingBag | 116 | 0.7757598757743835 | 1.0 | 0.7666666666666667 | 0.8679245283018868 | 0.9712967284218915 | 46 / 0 / 56 / 14 | 0.01993699697777629 / 0.036792014725506306 | 0.582 |
-| DistilBERT multilingual | 116 | 0.835689127445221 | 0.9827586206896551 | 0.95 | 0.9661016949152542 | 0.9983223479552562 | 57 / 1 / 55 / 3 | 9.96247900184244 / 12.368250056169927 | 544.239 |
+| TF-IDF + LogReg | 116 | 0.520 | 1.000 | 0.717 | 0.835 | 0.961 | 43 / 0 / 56 / 17 | 0.192 / 0.216 | 0.238 |
+| PyTorch EmbeddingBag | 116 | 0.776 | 1.000 | 0.767 | 0.868 | 0.971 | 46 / 0 / 56 / 14 | 0.020 / 0.037 | 0.582 |
+| DistilBERT multilingual | 116 | 0.836 | 0.983 | 0.950 | 0.966 | 0.998 | 57 / 1 / 55 / 3 | 9.962 / 12.368 | 544.239 |
 
 Validation, used for model and threshold choices only:
 
 | Model | n | Threshold | Precision | Recall | F1 | AP | TP / FP / TN / FN |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| TF-IDF + LogReg | 82 | 0.5200533182506615 | 0.9090909090909091 | 1.0 | 0.9523809523809523 | 0.988889841739304 | 30 / 3 / 49 / 0 |
-| PyTorch EmbeddingBag | 82 | 0.7757598757743835 | 1.0 | 0.9 | 0.9473684210526315 | 0.9879718847460782 | 27 / 0 / 52 / 3 |
-| DistilBERT multilingual | 82 | 0.835689127445221 | 1.0 | 1.0 | 1.0 | 0.9999999999999999 | 30 / 0 / 52 / 0 |
+| TF-IDF + LogReg | 82 | 0.520 | 0.909 | 1.000 | 0.952 | 0.989 | 30 / 3 / 49 / 0 |
+| PyTorch EmbeddingBag | 82 | 0.776 | 1.000 | 0.900 | 0.947 | 0.988 | 27 / 0 / 52 / 3 |
+| DistilBERT multilingual | 82 | 0.836 | 1.000 | 1.000 | 1.000 | 1.000 | 30 / 0 / 52 / 0 |
 
 On validation the baseline F1 is slightly higher than EmbeddingBag. DistilBERT scored perfectly on this small validation split. On the held-out test split DistilBERT has the highest F1 and AP, then EmbeddingBag, then the baseline. The test set is small (116 rows), so small gaps may be noise. A bigger model is a separate comparison, not proof that it should replace the from-scratch model.
 

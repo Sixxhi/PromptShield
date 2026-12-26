@@ -14,7 +14,7 @@ Safety: dataset rows were treated as inert data. This card records metadata, cou
 ## License
 
 - The dataset card lists Apache-2.0.
-- Nested `dataset_info` metadata also contains `license: cc-by-4.0`. The card-level license used for this project is Apache-2.0, matching the master guide.
+- Nested `dataset_info` metadata also contains `license: cc-by-4.0`. The card-level license used for this project is Apache-2.0.
 
 ## Labels
 
@@ -23,7 +23,7 @@ Raw labels are only `0` and `1` in both splits.
 | Split | label 0 | label 1 | total |
 | --- | ---: | ---: | ---: |
 | train | 343 | 203 | 546 |
-| test | 60 | 56 | 116 |
+| test | 56 | 60 | 116 |
 
 Meaning:
 
