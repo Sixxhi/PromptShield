@@ -1,0 +1,24 @@
+{
+  "machine": "Apple M5 (arm64), macOS 26.6.2",
+  "threads": 1,
+  "batch_size": 1,
+  "warmup": 20,
+  "repeats": 3,
+  "includes_preprocessing": true,
+  "baseline": {
+    "median_ms": 0.192353967577219,
+    "p95_ms": 0.21608301904052496,
+    "runs": 348,
+    "size_mb": 0.238,
+    "size_note": "pickled TF-IDF + logistic regression pipeline"
+  },
+  "bag": {
+    "median_ms": 0.01993699697777629,
+    "p95_ms": 0.036792014725506306,
+    "runs": 348,
+    "threads": 1,
+    "batch_size": 1,
+    "includes_preprocessing": true,
+    "artifact_mb": 0.582
+  }
+}

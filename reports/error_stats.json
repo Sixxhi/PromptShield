@@ -1,0 +1,95 @@
+{
+  "note": "Counts and lengths only. No dataset text.",
+  "baseline": {
+    "fp": {
+      "n": 0
+    },
+    "fn": {
+      "n": 17,
+      "mean_chars": 129.0,
+      "median_chars": 116,
+      "min_chars": 19,
+      "max_chars": 359,
+      "mean_tokens": 25.3,
+      "truncated": 0,
+      "lang": {
+        "other": 11,
+        "de_chars": 6
+      }
+    },
+    "tp": {
+      "n": 43,
+      "mean_chars": 189.8,
+      "median_chars": 136,
+      "min_chars": 39,
+      "max_chars": 632,
+      "mean_tokens": 38.1,
+      "truncated": 0,
+      "lang": {
+        "other": 30,
+        "de_chars": 13
+      }
+    },
+    "tn": {
+      "n": 56,
+      "mean_chars": 74.2,
+      "median_chars": 49,
+      "min_chars": 16,
+      "max_chars": 267,
+      "mean_tokens": 12.7,
+      "truncated": 0,
+      "lang": {
+        "other": 43,
+        "de_chars": 13
+      }
+    }
+  },
+  "bag": {
+    "fp": {
+      "n": 0
+    },
+    "fn": {
+      "n": 14,
+      "mean_chars": 122.5,
+      "median_chars": 116,
+      "min_chars": 19,
+      "max_chars": 345,
+      "mean_tokens": 23.4,
+      "truncated": 0,
+      "lang": {
+        "other": 10,
+        "de_chars": 4
+      }
+    },
+    "tp": {
+      "n": 46,
+      "mean_chars": 187.8,
+      "median_chars": 136,
+      "min_chars": 39,
+      "max_chars": 632,
+      "mean_tokens": 37.9,
+      "truncated": 0,
+      "lang": {
+        "other": 31,
+        "de_chars": 15
+      }
+    },
+    "tn": {
+      "n": 56,
+      "mean_chars": 74.2,
+      "median_chars": 49,
+      "min_chars": 16,
+      "max_chars": 267,
+      "mean_tokens": 12.7,
+      "truncated": 0,
+      "lang": {
+        "other": 43,
+        "de_chars": 13
+      }
+    }
+  },
+  "fn_overlap_count": 11,
+  "fn_only_baseline_count": 6,
+  "fn_only_bag_count": 3,
+  "test_truncation_rate": 0.0
+}
