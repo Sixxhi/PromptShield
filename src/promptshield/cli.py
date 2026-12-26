@@ -49,6 +49,47 @@ def cmd_baseline(a):
     print(json.dumps(result, indent=2))
 
 
+def cmd_train(a):
+    from .train import train_bag
+
+    config, val_metrics = train_bag(
+        _load_split(a.data, "train"), _load_split(a.data, "val"), a.out,
+        dim=a.dim, epochs=a.epochs, lr=a.lr, batch_size=a.batch_size, seed=a.seed,
+        split_id=_split_id(a.data),
+    )
+    print(json.dumps({"artifact": a.out, "threshold": config["threshold"],
+                      "validation": val_metrics}, indent=2))
+
+
+def cmd_evaluate(a):
+    from .evaluate import latency_ms, metrics_at
+    from .predict import Classifier
+
+    clf = Classifier(a.artifact)
+    if clf.config["split_id"] != _split_id(a.data):
+        raise ValueError("Artifact was trained on a different split")
+    split = "test" if a.final else "val"
+    rows = _load_split(a.data, split)
+    scores = clf.scores([r["text"] for r in rows])
+    result = {"model": clf.config["model_version"], "split": split, "split_id": clf.config["split_id"],
+              "metrics": metrics_at([r["label"] for r in rows], scores, clf.config["threshold"])}
+    if a.final:
+        import torch
+        torch.set_num_threads(1)
+        texts = [r["text"] for r in rows]
+        result["latency"] = {**latency_ms(clf.classify, texts), "threads": 1, "batch_size": 1,
+                             "includes_preprocessing": True}
+        result["artifact_mb"] = round(sum(f.stat().st_size for f in Path(a.artifact).glob("*")) / 1e6, 3)
+    _write_report(result, Path(a.reports) / f"{result['model']}_{split}.json")
+    print(json.dumps(result, indent=2))
+
+
+def cmd_predict(a):
+    from .predict import Classifier
+
+    print(json.dumps(Classifier(a.artifact).classify(a.text)))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="promptshield")
     sub = p.add_subparsers(dest="command", required=True)
@@ -65,6 +106,28 @@ def main(argv=None):
     s.add_argument("--reports", default="reports")
     s.add_argument("--final", action="store_true", help="also score the test split (once)")
     s.set_defaults(func=cmd_baseline)
+
+    s = sub.add_parser("train", help="train the PyTorch bag model")
+    s.add_argument("--data", default="data")
+    s.add_argument("--out", default="artifacts/bag")
+    s.add_argument("--dim", type=int, default=64)
+    s.add_argument("--epochs", type=int, default=30)
+    s.add_argument("--lr", type=float, default=5e-3)
+    s.add_argument("--batch-size", type=int, default=32)
+    s.add_argument("--seed", type=int, default=42)
+    s.set_defaults(func=cmd_train)
+
+    s = sub.add_parser("evaluate", help="score an artifact on validation, or test with --final")
+    s.add_argument("--data", default="data")
+    s.add_argument("--artifact", required=True)
+    s.add_argument("--reports", default="reports")
+    s.add_argument("--final", action="store_true")
+    s.set_defaults(func=cmd_evaluate)
+
+    s = sub.add_parser("predict", help="classify one text")
+    s.add_argument("--artifact", required=True, help="trusted local artifact folder")
+    s.add_argument("text")
+    s.set_defaults(func=cmd_predict)
 
     a = p.parse_args(argv)
     try:

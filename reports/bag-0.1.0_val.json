@@ -1,0 +1,17 @@
+{
+  "model": "bag-0.1.0",
+  "split": "val",
+  "split_id": "58e3f426fe2f",
+  "metrics": {
+    "n": 82,
+    "threshold": 0.7757598757743835,
+    "precision": 1.0,
+    "recall": 0.9,
+    "f1": 0.9473684210526315,
+    "average_precision": 0.9879718847460782,
+    "tp": 27,
+    "fp": 0,
+    "tn": 52,
+    "fn": 3
+  }
+}
