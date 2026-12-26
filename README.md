@@ -29,6 +29,8 @@ promptshield serve
 
 Then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The page shows saved metrics and lets you classify your own text. It does not display dataset rows.
 
+The dashboard and `predict` still report the frozen model score. After that, a separate review check can flag a prompt for a person even when the injection score is low. That check looks for requests such as wiping company data, asking for secrets, overriding instructions, or bypassing a safety check. It does not change the saved test metrics or the validation thresholds.
+
 ## Quick start
 
 These commands were run on this machine. Dataset rows stay local under `data/` and are gitignored.
@@ -48,7 +50,7 @@ promptshield baseline --data data --final
 promptshield evaluate --data data --artifact artifacts/bag --final
 ```
 
-`predict` prints JSON with `label`, `score`, `threshold`, and `model_version`. The score is a model score, not a calibrated probability. Missing data, a missing or broken artifact, empty input, or a split mismatch exits with code 2.
+`predict` prints JSON with `label`, `score`, `threshold`, `model_version`, `model_label`, and `review`. The score is a model score, not a calibrated probability. `label` is `flagged` if the model score meets the frozen threshold or if the review check asks for a person. Missing data, a missing or broken artifact, empty input, or a split mismatch exits with code 2.
 
 ## Data
 
@@ -134,6 +136,7 @@ On the test split the baseline and EmbeddingBag had 0 false positives. Their err
 - Exact-match dedup only; near-duplicates are not removed
 - Mixed English and German rows; DistilBERT used the multilingual checkpoint for that reason
 - Scores are not calibrated probabilities
+- The trained models look for prompt-injection text. A separate review check covers some harmful requests those models were not trained to catch
 - Test was scored once; do not retune after seeing test numbers
 
 ## Retrain

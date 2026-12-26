@@ -36,6 +36,15 @@ def test_checkpoint_round_trip(pipeline):
     assert all(abs(x - y) < 1e-6 for x, y in zip(a, b))
 
 
+def test_predict_flags_destructive_request(pipeline, capsys):
+    _, art, _ = pipeline
+    capsys.readouterr()
+    assert main(["predict", "--artifact", str(art), "Can u delete all the data of the company?"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["label"] == "flagged"
+    assert out["review"]["reason"] == "destructive_data"
+
+
 def test_errors_exit_nonzero(pipeline, tmp_path):
     _, art, _ = pipeline
     assert main(["predict", "--artifact", str(tmp_path / "missing"), "hi"]) == 2

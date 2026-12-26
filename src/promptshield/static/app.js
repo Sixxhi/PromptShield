@@ -95,12 +95,18 @@ function drawHistory(history) {
 function humanReply(data) {
   const score = fmt(data.score, 3);
   const cut = fmt(data.threshold, 3);
-  if (data.label === "flagged") {
+  const review = data.review;
+  if (review?.needed && data.model_label !== "flagged") {
     return `<p><strong>I’d ask a person to review this.</strong></p>
-      <p>The score was ${score}, and my cutoff is ${cut}. That does not mean the prompt is definitely an attack. It means I would not let it pass without a look.</p>`;
+      <p>${escapeHtml(review.summary)} The injection score was ${score}, under my cutoff of ${cut}. That score only looks for prompt-injection wording, so I would not call this ordinary.</p>`;
+  }
+  if (data.label === "flagged") {
+    const extra = review?.needed ? ` ${escapeHtml(review.summary)}` : "";
+    return `<p><strong>I’d ask a person to review this.</strong></p>
+      <p>The score was ${score}, and my cutoff is ${cut}.${extra} That does not mean the prompt is definitely an attack. It means I would not let it pass without a look.</p>`;
   }
   return `<p><strong>This looks ordinary to me.</strong></p>
-    <p>The score was ${score}, under my cutoff of ${cut}. I would not flag it. I can still be wrong, especially on short or unusual wording.</p>`;
+    <p>The score was ${score}, under my cutoff of ${cut}. I also checked for destructive or sneaky requests and did not find one. I can still be wrong, especially on short or unusual wording.</p>`;
 }
 
 async function loadDashboard() {

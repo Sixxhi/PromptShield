@@ -47,13 +47,17 @@ def dashboard_payload(root):
 
 def classify_text(root, text, model):
     root = Path(root)
+    from .review import apply_review
+
     if model == "bert":
         from .finetune_bert import BertClassifier
 
-        return BertClassifier(root / "artifacts" / "bert").classify(text)
-    from .predict import Classifier
+        result = BertClassifier(root / "artifacts" / "bert").classify(text)
+    else:
+        from .predict import Classifier
 
-    return Classifier(root / "artifacts" / "bag").classify(text)
+        result = Classifier(root / "artifacts" / "bag").classify(text)
+    return apply_review(result, text)
 
 
 class DashboardHandler(BaseHTTPRequestHandler):

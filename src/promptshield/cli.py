@@ -86,8 +86,9 @@ def cmd_evaluate(a):
 
 def cmd_predict(a):
     from .predict import Classifier
+    from .review import apply_review
 
-    print(json.dumps(Classifier(a.artifact).classify(a.text)))
+    print(json.dumps(apply_review(Classifier(a.artifact).classify(a.text), a.text)))
 
 
 def cmd_finetune_bert(a):
