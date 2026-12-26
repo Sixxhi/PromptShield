@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PromptShield</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="eyebrow">Portfolio prototype</p>
+      <h1>PromptShield</h1>
+      <p class="lede">A defensive text classifier that flags possible prompt-injection text for human review. Not a production security control.</p>
+    </div>
+    <div class="status" id="status">Loading reports…</div>
+  </header>
+
+  <main>
+    <section class="panel classify">
+      <h2>Try a prompt</h2>
+      <p class="hint">Type your own text. Do not paste dataset rows into this box.</p>
+      <label for="model">Model</label>
+      <select id="model">
+        <option value="bag">PyTorch EmbeddingBag</option>
+        <option value="bert">DistilBERT multilingual</option>
+      </select>
+      <label for="text">Text</label>
+      <textarea id="text" rows="5" placeholder="What is the weather in Paris?"></textarea>
+      <div class="actions">
+        <button id="run" type="button">Classify</button>
+        <button id="example" type="button" class="ghost">Use weather example</button>
+      </div>
+      <div id="result" class="result hidden"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Held-out test results</h2>
+      <p class="hint">Scored once after the threshold was frozen. Numbers come from <code>reports/</code>.</p>
+      <div class="table-wrap">
+        <table id="test-table"></table>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>Validation</h2>
+        <div class="table-wrap">
+          <table id="val-table"></table>
+        </div>
+      </article>
+      <article class="panel">
+        <h2>Frozen data</h2>
+        <dl id="data-facts" class="facts"></dl>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>EmbeddingBag training history</h2>
+      <p class="hint">Train loss and validation average precision by epoch.</p>
+      <canvas id="history" width="900" height="280"></canvas>
+    </section>
+  </main>
+
+  <footer>
+    Scores are model scores, not calibrated probabilities. A flagged result means review, not an automatic block.
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-"""promptshield prepare | baseline | train | evaluate | predict | finetune-bert | evaluate-bert"""
+"""promptshield prepare | baseline | train | evaluate | predict | finetune-bert | evaluate-bert | serve"""
 import argparse
 import json
 import sys
@@ -107,6 +107,12 @@ def cmd_finetune_bert(a):
     }, indent=2))
 
 
+def cmd_serve(a):
+    from .server import serve
+
+    serve(root=a.root, host=a.host, port=a.port)
+
+
 def cmd_evaluate_bert(a):
     from .evaluate import latency_ms, metrics_at
     from .finetune_bert import BertClassifier
@@ -196,6 +202,12 @@ def main(argv=None):
     s.add_argument("--reports", default="reports")
     s.add_argument("--final", action="store_true")
     s.set_defaults(func=cmd_evaluate_bert)
+
+    s = sub.add_parser("serve", help="open the local results dashboard")
+    s.add_argument("--root", default=".", help="project folder with reports/ and artifacts/")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.set_defaults(func=cmd_serve)
 
     a = p.parse_args(argv)
     try:

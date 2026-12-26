@@ -21,6 +21,14 @@ Optional DistilBERT stretch:
 pip install -e ".[bert]"
 ```
 
+## Dashboard
+
+```bash
+promptshield serve
+```
+
+Then open [http://127.0.0.1:8765](http://127.0.0.1:8765). The page shows saved metrics and lets you classify your own text. It does not display dataset rows.
+
 ## Quick start
 
 These commands were run on this machine. Dataset rows stay local under `data/` and are gitignored.
