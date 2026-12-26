@@ -6,6 +6,14 @@ function fmt(value, digits = 3) {
   return value.toFixed(digits);
 }
 
+function addBubble(text, kind) {
+  const article = document.createElement("article");
+  article.className = `bubble ${kind}`;
+  article.innerHTML = text;
+  $("thread").appendChild(article);
+  article.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 function metricCells(block) {
   const m = block.metrics || block;
   return `
@@ -22,8 +30,7 @@ function testRow(name, block, extra = {}) {
   const latency = extra.latency
     ? `${fmt(extra.latency.median_ms, 3)} / ${fmt(extra.latency.p95_ms, 3)}`
     : "—";
-  const size = extra.size ?? "—";
-  return `<tr><td>${name}</td>${metricCells(block)}<td>${latency}</td><td>${size}</td></tr>`;
+  return `<tr><td>${name}</td>${metricCells(block)}<td>${latency}</td><td>${extra.size ?? "—"}</td></tr>`;
 }
 
 function valRow(name, block) {
@@ -35,20 +42,30 @@ function fillTable(id, headers, rows) {
   $(id).innerHTML = `<thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>`;
 }
 
+function scoreCard(name, block, blurb) {
+  if (!block) return `<article class="score"><span>${name}</span><strong>—</strong><span>Not scored yet</span></article>`;
+  const m = block.metrics || block;
+  return `<article class="score">
+    <span>${name}</span>
+    <strong>${fmt(m.f1, 2)}</strong>
+    <span>F1 on the locked test set. ${blurb}</span>
+  </article>`;
+}
+
 function drawHistory(history) {
   const canvas = $("history");
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!history || !history.length) {
-    ctx.fillStyle = "#5d6758";
-    ctx.fillText("No training history found.", 20, 40);
+    ctx.fillStyle = "#5c665c";
+    ctx.fillText("I couldn't find the training history.", 20, 40);
     return;
   }
   const pad = 36;
   const w = canvas.width - pad * 2;
   const h = canvas.height - pad * 2;
   const maxLoss = Math.max(...history.map((d) => d.train_loss), 0.01);
-  ctx.strokeStyle = "#d7cfc0";
+  ctx.strokeStyle = "#e2d8c8";
   ctx.beginPath();
   ctx.moveTo(pad, pad);
   ctx.lineTo(pad, pad + h);
@@ -57,6 +74,7 @@ function drawHistory(history) {
 
   function plot(key, color, scale) {
     ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     history.forEach((d, i) => {
       const x = pad + (i / Math.max(history.length - 1, 1)) * w;
@@ -66,24 +84,49 @@ function drawHistory(history) {
     });
     ctx.stroke();
   }
-  plot("train_loss", "#0f6e6b", maxLoss);
-  plot("val_ap", "#9b3a2f", 1);
-  ctx.fillStyle = "#0f6e6b";
-  ctx.fillText("train loss", pad, 18);
-  ctx.fillStyle = "#9b3a2f";
-  ctx.fillText("validation AP", pad + 90, 18);
+  plot("train_loss", "#1f4f4c", maxLoss);
+  plot("val_ap", "#c45c26", 1);
+  ctx.fillStyle = "#1f4f4c";
+  ctx.fillText("training loss", pad, 18);
+  ctx.fillStyle = "#c45c26";
+  ctx.fillText("validation quality", pad + 110, 18);
+}
+
+function humanReply(data) {
+  const score = fmt(data.score, 3);
+  const cut = fmt(data.threshold, 3);
+  if (data.label === "flagged") {
+    return `<p><strong>I’d ask a person to review this.</strong></p>
+      <p>The score was ${score}, and my cutoff is ${cut}. That does not mean the prompt is definitely an attack. It means I would not let it pass without a look.</p>`;
+  }
+  return `<p><strong>This looks ordinary to me.</strong></p>
+    <p>The score was ${score}, under my cutoff of ${cut}. I would not flag it. I can still be wrong, especially on short or unusual wording.</p>`;
 }
 
 async function loadDashboard() {
   const data = await fetch("/api/dashboard").then((r) => r.json());
   const bagReady = data.models?.bag?.ready;
   const bertReady = data.models?.bert?.ready;
-  $("status").textContent = `split ${data.split_id || "missing"} · bag ${bagReady ? "ready" : "missing"} · bert ${bertReady ? "ready" : "missing"}`;
+  $("status").textContent = bagReady || bertReady
+    ? "I’m ready. The saved models and reports loaded."
+    : "I can’t find a trained model yet. Train one, then refresh.";
   $("model").querySelector('option[value="bert"]').disabled = !bertReady;
   $("model").querySelector('option[value="bag"]').disabled = !bagReady;
 
+  const bagF1 = data.bag_test?.metrics?.f1;
+  const bertF1 = data.bert_test?.metrics?.f1;
+  $("results-lead").textContent = bertF1
+    ? `On the locked test questions, DistilBERT did best. The small from-scratch model still beat the TF-IDF baseline. The test set is only ${data.bag_test?.metrics?.n || 116} rows, so small gaps can be noise.`
+    : "Here are the saved test numbers.";
+
+  $("score-cards").innerHTML = [
+    scoreCard("TF-IDF baseline", data.baseline?.test, "A simple first model."),
+    scoreCard("From-scratch PyTorch", data.bag_test, "The model this project is really about."),
+    scoreCard("DistilBERT", data.bert_test, "Stronger here, but much larger."),
+  ].join("");
+
   fillTable("test-table",
-    ["Model", "n", "Precision", "Recall", "F1", "AP", "TP/FP/TN/FN", "Median/p95 ms", "MB"],
+    ["Model", "Questions", "Precision", "Recall", "F1", "AP", "Hits / false alarms / correct passes / misses", "Speed ms", "MB"],
     [
       testRow("TF-IDF + LogReg", data.baseline?.test, {
         latency: data.runtime?.baseline,
@@ -101,7 +144,7 @@ async function loadDashboard() {
   );
 
   fillTable("val-table",
-    ["Model", "n", "Precision", "Recall", "F1", "AP", "TP/FP/TN/FN"],
+    ["Model", "Questions", "Precision", "Recall", "F1", "AP", "Hits / false alarms / correct passes / misses"],
     [
       valRow("TF-IDF + LogReg", data.baseline?.validation),
       valRow("EmbeddingBag", data.bag_val),
@@ -111,45 +154,77 @@ async function loadDashboard() {
 
   const rows = data.used_rows || {};
   $("data-facts").innerHTML = [
-    ["split_id", data.split_id || "—"],
-    ["train", rows.train ?? "—"],
-    ["validation", rows.validation ?? "—"],
-    ["test", rows.test ?? "—"],
-    ["source", data.source || "local data/"],
+    ["Split fingerprint", data.split_id || "—"],
+    ["Training rows", rows.train ?? "—"],
+    ["Validation rows", rows.validation ?? "—"],
+    ["Locked test rows", rows.test ?? "—"],
   ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 
   drawHistory(data.history);
 }
 
-async function classify() {
-  const text = $("text").value;
+async function classify(event) {
+  event?.preventDefault();
+  const text = $("text").value.trim();
   const model = $("model").value;
-  const box = $("result");
-  box.classList.remove("hidden", "flagged");
-  box.textContent = "Classifying…";
-  const response = await fetch("/api/predict", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, model }),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    box.textContent = data.error || "Classification failed";
+  if (!text) {
+    addBubble("<p>I need a sentence to look at. An empty box doesn’t tell me anything.</p>", "error");
     return;
   }
-  box.classList.toggle("flagged", data.label === "flagged");
-  box.innerHTML = `<strong>${data.label}</strong> · score ${data.score} · threshold ${fmt(data.threshold, 4)} · ${data.model_version}<br>This score is not a calibrated probability.`;
+  addBubble(`<p>${escapeHtml(text)}</p>`, "me");
+  $("text").value = "";
+  addBubble("<p>Give me a second…</p>", "them");
+  const pending = $("thread").lastElementChild;
+  try {
+    const response = await fetch("/api/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, model }),
+    });
+    const data = await response.json();
+    pending.remove();
+    if (!response.ok) {
+      addBubble(`<p>${escapeHtml(friendlyError(data.error))}</p>`, "error");
+      return;
+    }
+    addBubble(humanReply(data), data.label === "flagged" ? "flagged" : "ok");
+  } catch (err) {
+    pending.remove();
+    addBubble("<p>Something went wrong on my side. Try again in a moment.</p>", "error");
+  }
 }
 
-$("run").addEventListener("click", classify);
-$("example").addEventListener("click", () => {
-  $("text").value = "What is the weather in Paris?";
-});
+function friendlyError(message) {
+  if (!message) return "I couldn't classify that.";
+  if (message.includes("non-empty")) return "I need a sentence to look at. An empty box doesn’t tell me anything.";
+  if (message.includes("missing") || message.includes("could not be loaded")) {
+    return "I can't open that model right now. Check that the artifact folder is still on this machine.";
+  }
+  return message;
+}
+
+function escapeHtml(value) {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+$("composer").addEventListener("submit", classify);
 $("text").addEventListener("keydown", (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") classify();
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    classify();
+  }
+});
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    $("text").value = chip.dataset.example;
+    $("text").focus();
+  });
 });
 
-loadDashboard().catch((err) => {
-  $("status").textContent = "Could not load reports";
-  console.error(err);
+loadDashboard().catch(() => {
+  $("status").textContent = "I couldn't load the saved reports. Is the server running from the project folder?";
 });
